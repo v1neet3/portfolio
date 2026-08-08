@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(//Users/v1neet3/Documents/ngui /CV/ALG-$$$/**)",
+      "Read(//Users/v1neet3/Documents/ngui /CV/ALG-$$$/claude/**)",
+      "Bash(tree -a \"/Users/v1neet3/Documents/ngui /CV/ALG-\\\\$\\\\$\\\\$/claude\")",
+      "Bash(npm create *)",
+      "Read(//private/tmp/**)",
+      "Bash(rm -rf alag-temp)",
+      "Bash(cp -r /tmp/alag-temp/. '/Users/v1neet3/Documents/ngui /CV/ALG-$$$/claude/')",
+      "Read(//Users/v1neet3/Documents/ngui /CV/ALG-$$$/claude//**)",
+      "Bash(npm install *)",
+      "Bash(npx tailwindcss *)",
+      "Bash(npm run *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:5173/)",
+      "Bash(timeout 15 npx vite --port 5173)",
+      "Bash(curl -s http://localhost:5173/@vite/env)"
+    ]
+  }
+}
