@@ -11,17 +11,14 @@ export default function VisionSection() {
   // listener anymore.
   const { isIntersecting, hasEnteredView, viewProgress } = useInView<HTMLDivElement>({}, sectionRef)
 
-  // Remaps viewProgress onto EyeScene's 0 (separated) -> 1 (merged) convergence signal.
-  // Empirically verified (not just read off the JSDoc, which has the sign backwards):
-  // viewProgress runs negative as a section scrolls UP and past the viewport, and this
-  // section in particular has no "approaching from below" phase at all — Landing
-  // unmounts when "View My Work" is clicked, so Vision mounts as the page's very first
-  // element and lands already near dead-center (viewProgress ~ -0.1) with zero scroll
-  // runway below it. The only real scroll room is continuing down toward Philosophy,
-  // which pushes viewProgress from ~-0.1 toward -1. So "separated" is anchored at 0
-  // (as close to that natural landing point as achievable) and the merge completes by
-  // -0.5 — well before the section has scrolled mostly out of view — then stays merged.
-  const convergence = Math.min(Math.max(-viewProgress * 2, 0), 1)
+  // Remaps viewProgress onto EyeScene's 0 (separated) -> 1 (merged) convergence signal,
+  // then inverted so the construct lands merged/resolved on mount and splits apart into
+  // its two clusters as the section scrolls out of view (reverse of the original
+  // separated-to-merged direction). viewProgress runs negative as a section scrolls UP
+  // and past the viewport, and this section mounts already near dead-center
+  // (viewProgress ~ -0.1) with no "approaching from below" phase, so the only real scroll
+  // room is toward Philosophy, pushing viewProgress from ~-0.1 toward -1.
+  const convergence = 1 - Math.min(Math.max(-viewProgress * 2, 0), 1)
 
   return (
     <div
