@@ -6,20 +6,10 @@ export default function VisionSection() {
   const sectionRef = useRef<HTMLDivElement>(null)
   // hasEnteredView drives the one-time text reveal, isIntersecting gates EyeScene's
   // render loop while the section is scrolled off-screen, viewProgress (-1 approaching,
-  // 0 centered, +1 past) drives both the scroll-tilt wrapper below AND the EyeScene
-  // convergence below — single scroll-signal source for the whole section, no separate
-  // listener anymore.
+  // 0 centered, +1 past) drives the scroll-tilt wrapper below. EyeScene itself is no
+  // longer scroll-driven — it's a self-contained idle construct (breathing, blinking,
+  // cursor parallax), not a convergence/split narrative tied to scroll position.
   const { isIntersecting, hasEnteredView, viewProgress } = useInView<HTMLDivElement>({}, sectionRef)
-
-  // Reversed from the original separated-to-merged design: the construct now needs to
-  // read as a fully resolved eye the instant Vision is on screen, not a partial blend
-  // still carrying shard clutter. viewProgress runs negative as the section scrolls UP
-  // and past the viewport, and mounts already near dead-center (viewProgress ~ -0.1), so
-  // holding convergence pinned at 1 through -0.15 guarantees a clean fully-formed eye at
-  // mount regardless of that exact landing value, then it splits apart into the two
-  // clusters between -0.15 and -0.6 as the section scrolls away toward Philosophy.
-  const separation = Math.min(Math.max((-viewProgress - 0.15) / 0.45, 0), 1)
-  const convergence = 1 - separation
 
   return (
     <div
@@ -34,13 +24,11 @@ export default function VisionSection() {
         className="relative z-10 max-w-5xl mx-auto w-full grid md:grid-cols-2 gap-10 items-center"
         style={getScrollTiltStyle(viewProgress)}
       >
-        {/* 3D convergence — two distinct clusters (AI & Data Science / Business Analytics)
-            travel together and merge into one resolved form as the section scrolls into
-            view, echoing the "dual-degree, one throughline" headline. Cursor-parallax on
-            the whole construct. */}
+        {/* The eye construct — always resolved, never a scroll narrative. Breathes,
+            blinks periodically, and drifts with the cursor. */}
         <div className="relative w-full h-72 md:h-[26rem]">
           <Suspense fallback={null}>
-            <EyeScene scrollProgress={convergence} active={isIntersecting} />
+            <EyeScene active={isIntersecting} />
           </Suspense>
         </div>
 

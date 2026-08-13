@@ -5,16 +5,9 @@ import * as THREE from 'three'
 import eyesNeverSleeps from '../assets/collections/piece-10-eyes-never-sleeps.jpg'
 
 interface EyeSceneProps {
-  /** 0 -> two clusters fully separated, 1 -> merged into one resolved form. Derived by
-   *  VisionSection from useInView's continuous viewProgress — see that file's comment
-   *  for why the mapping isn't a naive linear remap of the full -1..1 range. */
-  scrollProgress: number
   /** Pauses the render loop when the section is scrolled off-screen — perf gate. Default true. */
   active?: boolean
 }
-
-const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
-const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
 // Scales an image to fit entirely within a square canvas region (letterboxed, not
 // cropped) — the artwork's own almond eye-shape outline and lettering run edge-to-edge
@@ -32,14 +25,11 @@ function drawContainImage(ctx: CanvasRenderingContext2D, img: HTMLImageElement, 
   ctx.drawImage(img, 0, 0, w, h, dx, dy, dw, dh)
 }
 
-// Procedurally paints the texture for the RESOLVED/merged form. The real artwork
-// ("Eyes Never Sleeps" — a real eye-shaped kaleidoscope mandala Vineet drew) is the
-// dominant, clearly legible layer — full eye shape and lettering intact via contain-fit
-// — with a soft palette-matched glow behind it and only a faint fiber trim at the very
-// edge so the linework doesn't compete with the artwork. This texture only ever lands on
-// the merged core, never the two separated clusters — it's the payoff of the
-// convergence, not present from frame one.
-function buildCoreTexture(artworkImage?: HTMLImageElement | null): THREE.CanvasTexture {
+// The real artwork ("Eyes Never Sleeps" — a real eye-shaped kaleidoscope mandala Vineet
+// drew) is the dominant, clearly legible layer — full eye shape and lettering intact via
+// contain-fit — with a soft palette-matched glow behind it and only a faint fiber trim at
+// the very edge so the linework doesn't compete with the artwork.
+function buildEyeTexture(artworkImage?: HTMLImageElement | null): THREE.CanvasTexture {
   const size = 512
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -87,179 +77,140 @@ function buildCoreTexture(artworkImage?: HTMLImageElement | null): THREE.CanvasT
   return texture
 }
 
-interface ShardLayout {
-  position: [number, number, number]
-  scale: number
+interface AccentConfig {
+  radius: number
+  speed: number
+  offset: number
+  height: number
+  size: number
+  color: string
+  geo: 'octahedron' | 'icosahedron'
 }
 
-// Deterministic pseudo-scatter (golden-angle spiral, no Math.random) so cluster layout
-// is stable across renders/StrictMode double-invoke without needing a seeded RNG dep.
-function buildClusterLayout(count: number, spread: number, seedOffset: number): ShardLayout[] {
-  const layout: ShardLayout[] = []
-  for (let i = 0; i < count; i++) {
-    const t = i + seedOffset
-    const theta = t * 2.399963 // golden angle
-    const r = spread * Math.sqrt((i + 0.5) / count)
-    const x = Math.cos(theta) * r
-    const y = Math.sin(theta) * r * 0.7
-    const z = Math.sin(t * 1.7) * spread * 0.35
-    layout.push({
-      position: [x, y, z],
-      scale: 0.16 + (((t * 37) % 10) / 10) * 0.14,
-    })
-  }
-  return layout
+// A handful of small orbiting shards for visual texture around the eye — no narrative
+// tie to scroll, just idle ambient motion. Cosmic-purple (AI & Data Science) and
+// tribal-orange (Business Analytics) nod to Vision's dual-degree throughline without
+// needing a convergence/split story to carry it.
+const ACCENTS: AccentConfig[] = [
+  { radius: 1.9, speed: 0.22, offset: 0, height: 0.5, size: 0.1, color: '#6B46C1', geo: 'icosahedron' },
+  { radius: 2.15, speed: -0.17, offset: 2.1, height: -0.4, size: 0.08, color: '#F97316', geo: 'octahedron' },
+  { radius: 2.3, speed: 0.14, offset: 4.0, height: 0.2, size: 0.09, color: '#EC4899', geo: 'icosahedron' },
+]
+
+function EyeAccent({ radius, speed, offset, height, size, color, geo }: AccentConfig) {
+  const ref = useRef<THREE.Mesh>(null)
+
+  useFrame((state, delta) => {
+    const mesh = ref.current
+    if (!mesh) return
+    const t = state.clock.elapsedTime * speed + offset
+    mesh.position.set(Math.cos(t) * radius, height + Math.sin(t * 1.6) * 0.12, Math.sin(t) * radius)
+    mesh.rotation.x += delta * 0.5
+    mesh.rotation.y += delta * 0.35
+  })
+
+  return (
+    <mesh ref={ref}>
+      {geo === 'octahedron' && <octahedronGeometry args={[size, 0]} />}
+      {geo === 'icosahedron' && <icosahedronGeometry args={[size, 0]} />}
+      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.5} roughness={0.3} metalness={0.3} transparent opacity={0.8} />
+    </mesh>
+  )
 }
 
-// Cool cluster — the AI & Data Science side: icosahedron shards, cosmic-purple/deep-blue.
-const CLUSTER_A_COLOR = '#6B46C1'
-const CLUSTER_A_EMISSIVE = '#1E1B4B'
-// Warm cluster — the Business Analytics side: octahedron shards, tribal-orange/mystic-pink.
-const CLUSTER_B_COLOR = '#F97316'
-const CLUSTER_B_EMISSIVE = '#EC4899'
+// Blink cycle: mostly open, a quick close-and-reopen every ~5s — same visual idea as
+// CustomCursor's SVG eye, giving the construct a sense of being alive rather than a
+// static image, without any dependency on scroll position.
+function blinkScaleY(t: number): number {
+  const cycle = 5.2
+  const phase = t % cycle
+  const closeStart = cycle - 0.3
+  if (phase < closeStart) return 1
+  const p = (phase - closeStart) / 0.3
+  return p < 0.5 ? 1 - p * 2 * 0.94 : 0.06 + (p - 0.5) * 2 * 0.94
+}
 
-const CLUSTER_A_START: [number, number, number] = [-2.5, 0.9, -0.4]
-const CLUSTER_B_START: [number, number, number] = [2.5, -0.9, 0.4]
-
-function EyeMesh({ scrollProgress }: EyeSceneProps) {
-  const outerGroupRef = useRef<THREE.Group>(null)
-  const clusterARef = useRef<THREE.Group>(null)
-  const clusterBRef = useRef<THREE.Group>(null)
-  const coreRef = useRef<THREE.Mesh>(null)
+function EyeMesh() {
+  const outerRef = useRef<THREE.Group>(null)
+  const lidRef = useRef<THREE.Group>(null)
+  const scleraRef = useRef<THREE.Mesh>(null)
+  const irisRef = useRef<THREE.Mesh>(null)
   const ringA = useRef<THREE.Mesh>(null)
   const ringB = useRef<THREE.Mesh>(null)
   const { pointer } = useThree()
 
   const artworkTexture = useTexture(eyesNeverSleeps)
-  const coreTexture = useMemo(
-    () => buildCoreTexture(artworkTexture.image as HTMLImageElement),
-    [artworkTexture]
-  )
+  const eyeTexture = useMemo(() => buildEyeTexture(artworkTexture.image as HTMLImageElement), [artworkTexture])
 
-  const clusterALayout = useMemo(() => buildClusterLayout(8, 1.1, 0), [])
-  const clusterBLayout = useMemo(() => buildClusterLayout(8, 1.1, 4.2), [])
+  useFrame((state, delta) => {
+    const t = state.clock.elapsedTime
 
-  useFrame((_, delta) => {
-    const outer = outerGroupRef.current
+    const outer = outerRef.current
     if (outer) {
       // cursor parallax on the whole construct — same convention as HeroScene
-      outer.rotation.y = THREE.MathUtils.lerp(outer.rotation.y, pointer.x * 0.3, 0.05)
-      outer.rotation.x = THREE.MathUtils.lerp(outer.rotation.x, -pointer.y * 0.2, 0.05)
+      outer.rotation.y = THREE.MathUtils.lerp(outer.rotation.y, pointer.x * 0.25, 0.05)
+      outer.rotation.x = THREE.MathUtils.lerp(outer.rotation.x, -pointer.y * 0.15, 0.05)
+      outer.position.y = THREE.MathUtils.lerp(outer.position.y, Math.sin(t * 0.35) * 0.07, 0.05)
     }
 
-    const eased = easeInOutCubic(clamp01(scrollProgress))
-    // clusters finish their inward travel by 75% of the scroll range
-    const travel = clamp01(eased / 0.75)
-    // shards dissolve away over the last 45%, core grows over the last 50% — overlap
-    // the two windows so the handoff crossfades instead of popping
-    const dissolve = clamp01((eased - 0.55) / 0.45)
-    const coreGrow = clamp01((eased - 0.5) / 0.5)
-
-    const a = clusterARef.current
-    if (a) {
-      a.position.x = THREE.MathUtils.lerp(CLUSTER_A_START[0], 0, travel)
-      a.position.y = THREE.MathUtils.lerp(CLUSTER_A_START[1], 0, travel)
-      a.position.z = THREE.MathUtils.lerp(CLUSTER_A_START[2], 0, travel)
-      a.rotation.y += delta * (1.4 - travel * 1.1)
-      a.rotation.z = THREE.MathUtils.lerp(a.rotation.z, travel * Math.PI * 1.5, 0.06)
-      a.scale.setScalar(THREE.MathUtils.lerp(1, 0.05, dissolve))
+    if (lidRef.current) {
+      lidRef.current.scale.y = blinkScaleY(t)
     }
 
-    const b = clusterBRef.current
-    if (b) {
-      b.position.x = THREE.MathUtils.lerp(CLUSTER_B_START[0], 0, travel)
-      b.position.y = THREE.MathUtils.lerp(CLUSTER_B_START[1], 0, travel)
-      b.position.z = THREE.MathUtils.lerp(CLUSTER_B_START[2], 0, travel)
-      b.rotation.y -= delta * (1.2 - travel * 0.9)
-      b.rotation.z = THREE.MathUtils.lerp(b.rotation.z, -travel * Math.PI * 1.3, 0.06)
-      b.scale.setScalar(THREE.MathUtils.lerp(1, 0.05, dissolve))
+    if (scleraRef.current) {
+      scleraRef.current.rotation.y += delta * 0.05
     }
 
-    const core = coreRef.current
-    if (core) {
-      core.scale.setScalar(THREE.MathUtils.lerp(0.001, 1, coreGrow))
-      // in-plane spin only (not rotation.y) — core is a camera-facing Billboard plane
-      // now, so a Y-axis rotation would foreshorten/flip the artwork edge-on instead of
-      // reading as a gentle spinning medallion
-      core.rotation.z += delta * 0.12
+    if (irisRef.current) {
+      // gentle breathing pulse — subtle, not a pupil dilation narrative, just "alive"
+      const breathe = 1 + Math.sin(t * 0.9) * 0.03
+      irisRef.current.scale.setScalar(breathe)
+      irisRef.current.rotation.z += delta * 0.05
     }
 
-    if (ringA.current) {
-      ringA.current.rotation.z += delta * 0.15
-      ringA.current.scale.setScalar(THREE.MathUtils.lerp(0, 1, coreGrow))
-    }
-    if (ringB.current) {
-      ringB.current.rotation.z -= delta * 0.1
-      ringB.current.scale.setScalar(THREE.MathUtils.lerp(0, 1, coreGrow))
-    }
+    if (ringA.current) ringA.current.rotation.z += delta * 0.12
+    if (ringB.current) ringB.current.rotation.z -= delta * 0.08
   })
 
   return (
-    <group ref={outerGroupRef}>
-      {/* Cluster A — AI & Data Science, cool cosmic-purple icosahedron shards */}
-      <group ref={clusterARef} position={CLUSTER_A_START}>
-        {clusterALayout.map((s, i) => (
-          <mesh key={`a-${i}`} position={s.position} scale={s.scale}>
-            <icosahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial
-              color={CLUSTER_A_COLOR}
-              emissive={CLUSTER_A_EMISSIVE}
-              emissiveIntensity={0.45}
-              roughness={0.35}
-              metalness={0.25}
-            />
-          </mesh>
-        ))}
-      </group>
-
-      {/* Cluster B — Business Analytics, warm tribal-orange octahedron shards */}
-      <group ref={clusterBRef} position={CLUSTER_B_START}>
-        {clusterBLayout.map((s, i) => (
-          <mesh key={`b-${i}`} position={s.position} scale={s.scale}>
-            <octahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial
-              color={CLUSTER_B_COLOR}
-              emissive={CLUSTER_B_EMISSIVE}
-              emissiveIntensity={0.45}
-              roughness={0.3}
-              metalness={0.2}
-            />
-          </mesh>
-        ))}
-      </group>
-
-      {/* Resolved form — the real artwork lands here, grown from nothing as the payoff.
-          A camera-facing Billboard plane rather than a wrapped sphere: sphere UV mapping
-          put the texture's front-facing point out of sync with its center, cutting the
-          eye artwork's seam right across the visible face. A flat plane shows it whole. */}
-      <Billboard>
-        <mesh ref={coreRef} scale={0.001}>
-          <planeGeometry args={[2.3, 2.3]} />
-          <meshStandardMaterial
-            map={coreTexture}
-            roughness={0.35}
-            metalness={0.15}
-            emissive="#6B21A8"
-            emissiveIntensity={0.15}
-            transparent
-          />
+    <group ref={outerRef}>
+      <group ref={lidRef}>
+        {/* Sclera — soft glowing eyeball shell behind the artwork */}
+        <mesh ref={scleraRef}>
+          <sphereGeometry args={[1.3, 48, 48]} />
+          <meshStandardMaterial color="#2d1b69" roughness={0.5} metalness={0.15} emissive="#6B21A8" emissiveIntensity={0.2} />
         </mesh>
-      </Billboard>
 
-      {/* orbiting rings — echo the "rings" in the hero scene, arrive with the core */}
-      <mesh ref={ringA} rotation={[Math.PI / 2.4, 0, 0]} scale={0}>
-        <torusGeometry args={[2.0, 0.008, 16, 100]} />
+        {/* Iris — the real "Eyes Never Sleeps" artwork, camera-facing so it always reads
+            whole (sphere UV wrap would put its front-facing point out of sync with the
+            texture's center and cut a seam across it). Positioned just outside the
+            sclera sphere's radius (1.3) so it isn't occluded by the sclera's own surface. */}
+        <Billboard position={[0, 0, 1.38]}>
+          <mesh ref={irisRef}>
+            <planeGeometry args={[2.2, 2.2]} />
+            <meshStandardMaterial map={eyeTexture} roughness={0.35} metalness={0.15} emissive="#6B21A8" emissiveIntensity={0.15} transparent />
+          </mesh>
+        </Billboard>
+      </group>
+
+      {/* orbiting rings — echo the "rings" motif in the hero scene */}
+      <mesh ref={ringA} rotation={[Math.PI / 2.4, 0, 0]}>
+        <torusGeometry args={[1.85, 0.008, 16, 100]} />
         <meshBasicMaterial color="#EC4899" transparent opacity={0.35} />
       </mesh>
-      <mesh ref={ringB} rotation={[Math.PI / 1.8, Math.PI / 6, 0]} scale={0}>
-        <torusGeometry args={[2.3, 0.006, 16, 100]} />
+      <mesh ref={ringB} rotation={[Math.PI / 1.8, Math.PI / 6, 0]}>
+        <torusGeometry args={[2.1, 0.006, 16, 100]} />
         <meshBasicMaterial color="#A855F7" transparent opacity={0.22} />
       </mesh>
+
+      {ACCENTS.map((cfg, i) => (
+        <EyeAccent key={i} {...cfg} />
+      ))}
     </group>
   )
 }
 
-export default function EyeScene({ scrollProgress, active = true }: EyeSceneProps) {
+export default function EyeScene({ active = true }: EyeSceneProps) {
   return (
     <Canvas
       camera={{ position: [0, 0, 4.2], fov: 45 }}
@@ -271,11 +222,11 @@ export default function EyeScene({ scrollProgress, active = true }: EyeSceneProp
       <pointLight position={[3, 3, 4]} intensity={1.2} color="#EC4899" />
       <pointLight position={[-3, -2, 2]} intensity={0.6} color="#6B21A8" />
       <Sparkles count={70} scale={6} size={2} speed={0.2} color="#EC4899" opacity={0.35} />
-      {/* internal Suspense boundary — useTexture (loading the real artwork onto the
-          resolved core) suspends, and R3F needs the boundary inside the Canvas tree to
-          catch it, same convention CollectionsRing3D used for its image/video cards. */}
+      {/* internal Suspense boundary — useTexture (loading the real artwork) suspends,
+          and R3F needs the boundary inside the Canvas tree to catch it, same convention
+          CollectionsRing3D used for its image/video cards. */}
       <Suspense fallback={null}>
-        <EyeMesh scrollProgress={scrollProgress} />
+        <EyeMesh />
       </Suspense>
     </Canvas>
   )
