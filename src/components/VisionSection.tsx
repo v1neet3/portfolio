@@ -1,4 +1,4 @@
-import { Suspense, useRef } from 'react'
+import { useRef } from 'react'
 import EyeScene from './EyeScene'
 import { getScrollTiltStyle, useInView } from '../hooks/useInView'
 
@@ -27,9 +27,7 @@ export default function VisionSection() {
         {/* The eye construct — always resolved, never a scroll narrative. Breathes,
             blinks periodically, and drifts with the cursor. */}
         <div className="relative w-full h-72 md:h-[26rem]">
-          <Suspense fallback={null}>
-            <EyeScene active={isIntersecting} />
-          </Suspense>
+          <EyeScene active={isIntersecting} />
         </div>
 
         {/* Content */}

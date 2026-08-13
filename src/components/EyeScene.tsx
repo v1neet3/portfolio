@@ -1,35 +1,17 @@
-import { Suspense, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Billboard, Sparkles, useTexture } from '@react-three/drei'
+import { Billboard, Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
-import eyesNeverSleeps from '../assets/collections/piece-10-eyes-never-sleeps.jpg'
 
 interface EyeSceneProps {
   /** Pauses the render loop when the section is scrolled off-screen — perf gate. Default true. */
   active?: boolean
 }
 
-// Scales an image to fit entirely within a square canvas region (letterboxed, not
-// cropped) — the artwork's own almond eye-shape outline and lettering run edge-to-edge
-// in the source image, so a center-crop (object-fit: cover) sliced them off and left
-// only the abstract circular mandala. Contain-fit keeps the whole eye intact.
-function drawContainImage(ctx: CanvasRenderingContext2D, img: HTMLImageElement, size: number) {
-  const w = img.naturalWidth || img.width
-  const h = img.naturalHeight || img.height
-  if (!w || !h) return
-  const scale = Math.min(size / w, size / h)
-  const dw = w * scale
-  const dh = h * scale
-  const dx = (size - dw) / 2
-  const dy = (size - dh) / 2
-  ctx.drawImage(img, 0, 0, w, h, dx, dy, dw, dh)
-}
-
-// The real artwork ("Eyes Never Sleeps" — a real eye-shaped kaleidoscope mandala Vineet
-// drew) is the dominant, clearly legible layer — full eye shape and lettering intact via
-// contain-fit — with a soft palette-matched glow behind it and only a faint fiber trim at
-// the very edge so the linework doesn't compete with the artwork.
-function buildEyeTexture(artworkImage?: HTMLImageElement | null): THREE.CanvasTexture {
+// Fully procedural iris — no artwork. Radial gradient base, fibers fanning out from a
+// dark pupil at center to the outer rim, in the site's mystic-pink / cosmic-purple /
+// tribal-orange palette.
+function buildIrisTexture(): THREE.CanvasTexture {
   const size = 512
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -39,7 +21,7 @@ function buildEyeTexture(artworkImage?: HTMLImageElement | null): THREE.CanvasTe
   const cy = size / 2
 
   if (ctx) {
-    const base = ctx.createRadialGradient(cx, cy, size * 0.04, cx, cy, size * 0.5)
+    const base = ctx.createRadialGradient(cx, cy, size * 0.06, cx, cy, size * 0.5)
     base.addColorStop(0, '#F97316')
     base.addColorStop(0.28, '#EC4899')
     base.addColorStop(0.62, '#6B21A8')
@@ -47,20 +29,13 @@ function buildEyeTexture(artworkImage?: HTMLImageElement | null): THREE.CanvasTe
     ctx.fillStyle = base
     ctx.fillRect(0, 0, size, size)
 
-    if (artworkImage) {
-      ctx.save()
-      ctx.globalAlpha = 0.95
-      drawContainImage(ctx, artworkImage, size)
-      ctx.restore()
-    }
-
-    ctx.globalAlpha = 0.12
-    const fibers = 96
+    ctx.globalAlpha = 0.4
+    const fibers = 140
     for (let i = 0; i < fibers; i++) {
       const angle = (i / fibers) * Math.PI * 2
-      const wobble = Math.sin(i * 12.9898) * 5
-      const innerR = size * 0.46
-      const outerR = size * 0.5 + wobble
+      const wobble = Math.sin(i * 12.9898) * 6
+      const innerR = size * 0.13
+      const outerR = size * 0.49 + wobble
       ctx.strokeStyle = i % 2 === 0 ? '#ffffff' : '#2d1b69'
       ctx.lineWidth = 1
       ctx.beginPath()
@@ -69,6 +44,15 @@ function buildEyeTexture(artworkImage?: HTMLImageElement | null): THREE.CanvasTe
       ctx.stroke()
     }
     ctx.globalAlpha = 1
+
+    // pupil
+    const pupil = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.11)
+    pupil.addColorStop(0, '#0a0510')
+    pupil.addColorStop(1, '#1E1B4B')
+    ctx.fillStyle = pupil
+    ctx.beginPath()
+    ctx.arc(cx, cy, size * 0.11, 0, Math.PI * 2)
+    ctx.fill()
   }
 
   const texture = new THREE.CanvasTexture(canvas)
@@ -139,8 +123,7 @@ function EyeMesh() {
   const ringB = useRef<THREE.Mesh>(null)
   const { pointer } = useThree()
 
-  const artworkTexture = useTexture(eyesNeverSleeps)
-  const eyeTexture = useMemo(() => buildEyeTexture(artworkTexture.image as HTMLImageElement), [artworkTexture])
+  const irisTexture = useMemo(() => buildIrisTexture(), [])
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime
@@ -175,20 +158,20 @@ function EyeMesh() {
   return (
     <group ref={outerRef}>
       <group ref={lidRef}>
-        {/* Sclera — soft glowing eyeball shell behind the artwork */}
+        {/* Sclera — soft glowing eyeball shell behind the iris */}
         <mesh ref={scleraRef}>
           <sphereGeometry args={[1.3, 48, 48]} />
           <meshStandardMaterial color="#2d1b69" roughness={0.5} metalness={0.15} emissive="#6B21A8" emissiveIntensity={0.2} />
         </mesh>
 
-        {/* Iris — the real "Eyes Never Sleeps" artwork, camera-facing so it always reads
-            whole (sphere UV wrap would put its front-facing point out of sync with the
-            texture's center and cut a seam across it). Positioned just outside the
-            sclera sphere's radius (1.3) so it isn't occluded by the sclera's own surface. */}
+        {/* Iris — fully procedural (gradient + fibers + pupil), camera-facing so it
+            always reads as a flat disc rather than wrapping distorted around the sclera.
+            Positioned just outside the sclera sphere's radius (1.3) so it isn't occluded
+            by the sclera's own surface. */}
         <Billboard position={[0, 0, 1.38]}>
           <mesh ref={irisRef}>
-            <planeGeometry args={[2.2, 2.2]} />
-            <meshStandardMaterial map={eyeTexture} roughness={0.35} metalness={0.15} emissive="#6B21A8" emissiveIntensity={0.15} transparent />
+            <circleGeometry args={[1.1, 64]} />
+            <meshStandardMaterial map={irisTexture} roughness={0.35} metalness={0.15} emissive="#6B21A8" emissiveIntensity={0.15} transparent />
           </mesh>
         </Billboard>
       </group>
@@ -222,12 +205,7 @@ export default function EyeScene({ active = true }: EyeSceneProps) {
       <pointLight position={[3, 3, 4]} intensity={1.2} color="#EC4899" />
       <pointLight position={[-3, -2, 2]} intensity={0.6} color="#6B21A8" />
       <Sparkles count={70} scale={6} size={2} speed={0.2} color="#EC4899" opacity={0.35} />
-      {/* internal Suspense boundary — useTexture (loading the real artwork) suspends,
-          and R3F needs the boundary inside the Canvas tree to catch it, same convention
-          CollectionsRing3D used for its image/video cards. */}
-      <Suspense fallback={null}>
-        <EyeMesh />
-      </Suspense>
+      <EyeMesh />
     </Canvas>
   )
 }
