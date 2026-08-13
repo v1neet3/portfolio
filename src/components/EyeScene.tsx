@@ -1,6 +1,6 @@
 import { Suspense, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Sparkles, useTexture } from '@react-three/drei'
+import { Billboard, Sparkles, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 import eyesNeverSleeps from '../assets/collections/piece-10-eyes-never-sleeps.jpg'
 
@@ -16,33 +16,29 @@ interface EyeSceneProps {
 const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1)
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
-// Crops+scales an image onto a square canvas region using cover-fit (center crop),
-// the canvas-2d equivalent of the object-fit: cover UV trick CollectionsRing3D used
-// for its cards — keeps the artwork's own framing instead of stretching it square.
-function drawCoverImage(ctx: CanvasRenderingContext2D, img: HTMLImageElement, size: number) {
+// Scales an image to fit entirely within a square canvas region (letterboxed, not
+// cropped) — the artwork's own almond eye-shape outline and lettering run edge-to-edge
+// in the source image, so a center-crop (object-fit: cover) sliced them off and left
+// only the abstract circular mandala. Contain-fit keeps the whole eye intact.
+function drawContainImage(ctx: CanvasRenderingContext2D, img: HTMLImageElement, size: number) {
   const w = img.naturalWidth || img.width
   const h = img.naturalHeight || img.height
   if (!w || !h) return
-  let sx = 0
-  let sy = 0
-  let sw = w
-  let sh = h
-  if (w > h) {
-    sw = h
-    sx = (w - sw) / 2
-  } else {
-    sh = w
-    sy = (h - sh) / 2
-  }
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, size, size)
+  const scale = Math.min(size / w, size / h)
+  const dw = w * scale
+  const dh = h * scale
+  const dx = (size - dw) / 2
+  const dy = (size - dh) / 2
+  ctx.drawImage(img, 0, 0, w, h, dx, dy, dw, dh)
 }
 
-// Procedurally paints the texture for the RESOLVED/merged form — radial fibers fanning
-// out from center, in the site's mystic-pink / cosmic-purple / tribal-orange palette,
-// with the real artwork ("Eyes Never Sleeps" — a real eye-shaped kaleidoscope mandala
-// Vineet drew) blended in as a base layer via 'overlay' composite mode. This texture only
-// ever lands on the merged core, never the two separated clusters — it's the payoff of
-// the convergence, not present from frame one.
+// Procedurally paints the texture for the RESOLVED/merged form. The real artwork
+// ("Eyes Never Sleeps" — a real eye-shaped kaleidoscope mandala Vineet drew) is the
+// dominant, clearly legible layer — full eye shape and lettering intact via contain-fit
+// — with a soft palette-matched glow behind it and only a faint fiber trim at the very
+// edge so the linework doesn't compete with the artwork. This texture only ever lands on
+// the merged core, never the two separated clusters — it's the payoff of the
+// convergence, not present from frame one.
 function buildCoreTexture(artworkImage?: HTMLImageElement | null): THREE.CanvasTexture {
   const size = 512
   const canvas = document.createElement('canvas')
@@ -63,26 +59,18 @@ function buildCoreTexture(artworkImage?: HTMLImageElement | null): THREE.CanvasT
 
     if (artworkImage) {
       ctx.save()
-      ctx.globalAlpha = 0.55
-      ctx.globalCompositeOperation = 'overlay'
-      drawCoverImage(ctx, artworkImage, size)
-      ctx.restore()
-
-      // second, fainter normal-blend pass so the mandala's linework still reads through
-      // the overlay blend instead of only tinting it
-      ctx.save()
-      ctx.globalAlpha = 0.22
-      drawCoverImage(ctx, artworkImage, size)
+      ctx.globalAlpha = 0.95
+      drawContainImage(ctx, artworkImage, size)
       ctx.restore()
     }
 
-    ctx.globalAlpha = 0.3
-    const fibers = 160
+    ctx.globalAlpha = 0.12
+    const fibers = 96
     for (let i = 0; i < fibers; i++) {
       const angle = (i / fibers) * Math.PI * 2
       const wobble = Math.sin(i * 12.9898) * 5
-      const innerR = size * 0.07
-      const outerR = size * 0.48 + wobble
+      const innerR = size * 0.46
+      const outerR = size * 0.5 + wobble
       ctx.strokeStyle = i % 2 === 0 ? '#ffffff' : '#2d1b69'
       ctx.lineWidth = 1
       ctx.beginPath()
@@ -190,7 +178,10 @@ function EyeMesh({ scrollProgress }: EyeSceneProps) {
     const core = coreRef.current
     if (core) {
       core.scale.setScalar(THREE.MathUtils.lerp(0.001, 1, coreGrow))
-      core.rotation.y += delta * 0.12
+      // in-plane spin only (not rotation.y) — core is a camera-facing Billboard plane
+      // now, so a Y-axis rotation would foreshorten/flip the artwork edge-on instead of
+      // reading as a gentle spinning medallion
+      core.rotation.z += delta * 0.12
     }
 
     if (ringA.current) {
@@ -237,17 +228,23 @@ function EyeMesh({ scrollProgress }: EyeSceneProps) {
         ))}
       </group>
 
-      {/* Resolved form — the real artwork lands here, grown from nothing as the payoff */}
-      <mesh ref={coreRef} scale={0.001}>
-        <sphereGeometry args={[1.3, 64, 64]} />
-        <meshStandardMaterial
-          map={coreTexture}
-          roughness={0.35}
-          metalness={0.15}
-          emissive="#6B21A8"
-          emissiveIntensity={0.15}
-        />
-      </mesh>
+      {/* Resolved form — the real artwork lands here, grown from nothing as the payoff.
+          A camera-facing Billboard plane rather than a wrapped sphere: sphere UV mapping
+          put the texture's front-facing point out of sync with its center, cutting the
+          eye artwork's seam right across the visible face. A flat plane shows it whole. */}
+      <Billboard>
+        <mesh ref={coreRef} scale={0.001}>
+          <planeGeometry args={[2.3, 2.3]} />
+          <meshStandardMaterial
+            map={coreTexture}
+            roughness={0.35}
+            metalness={0.15}
+            emissive="#6B21A8"
+            emissiveIntensity={0.15}
+            transparent
+          />
+        </mesh>
+      </Billboard>
 
       {/* orbiting rings — echo the "rings" in the hero scene, arrive with the core */}
       <mesh ref={ringA} rotation={[Math.PI / 2.4, 0, 0]} scale={0}>

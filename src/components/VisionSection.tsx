@@ -11,14 +11,15 @@ export default function VisionSection() {
   // listener anymore.
   const { isIntersecting, hasEnteredView, viewProgress } = useInView<HTMLDivElement>({}, sectionRef)
 
-  // Remaps viewProgress onto EyeScene's 0 (separated) -> 1 (merged) convergence signal,
-  // then inverted so the construct lands merged/resolved on mount and splits apart into
-  // its two clusters as the section scrolls out of view (reverse of the original
-  // separated-to-merged direction). viewProgress runs negative as a section scrolls UP
-  // and past the viewport, and this section mounts already near dead-center
-  // (viewProgress ~ -0.1) with no "approaching from below" phase, so the only real scroll
-  // room is toward Philosophy, pushing viewProgress from ~-0.1 toward -1.
-  const convergence = 1 - Math.min(Math.max(-viewProgress * 2, 0), 1)
+  // Reversed from the original separated-to-merged design: the construct now needs to
+  // read as a fully resolved eye the instant Vision is on screen, not a partial blend
+  // still carrying shard clutter. viewProgress runs negative as the section scrolls UP
+  // and past the viewport, and mounts already near dead-center (viewProgress ~ -0.1), so
+  // holding convergence pinned at 1 through -0.15 guarantees a clean fully-formed eye at
+  // mount regardless of that exact landing value, then it splits apart into the two
+  // clusters between -0.15 and -0.6 as the section scrolls away toward Philosophy.
+  const separation = Math.min(Math.max((-viewProgress - 0.15) / 0.45, 0), 1)
+  const convergence = 1 - separation
 
   return (
     <div
