@@ -7,7 +7,7 @@ const projects = [
     title: 'HeartSync Pro',
     subtitle: 'ML classification · Healthcare',
     description:
-      'Classification model trained on 10,000+ patient records, reaching 87% prediction accuracy — with outputs translated into actionable early-intervention recommendations for non-technical stakeholders.',
+      'Classification model trained on 10,000+ patient records, reaching 87% prediction accuracy, with outputs translated into actionable early-intervention recommendations for non-technical stakeholders.',
     tags: ['Python', 'Machine Learning', 'Healthcare'],
     accent: 'text-mystic-pink',
     border: 'border-mystic-pink/20',
@@ -48,7 +48,7 @@ export default function ProjectsSection() {
           <p className="font-inter text-mystic-pink/70 text-sm tracking-[0.3em] uppercase mb-4">
             Featured work
           </p>
-          <h2 className="font-syne font-bold text-5xl md:text-6xl text-white text-shadow-glow">
+          <h2 className="font-display font-bold text-5xl md:text-6xl text-white text-shadow-glow">
             Projects
           </h2>
         </div>
@@ -81,7 +81,7 @@ export default function ProjectsSection() {
 
               <div className="flex justify-between items-start">
                 <div>
-                  <h3 className={`font-syne font-bold text-xl ${p.accent}`}>{p.title}</h3>
+                  <h3 className={`font-display font-bold text-xl ${p.accent}`}>{p.title}</h3>
                   <p className="font-inter text-white/40 text-xs mt-1">{p.subtitle}</p>
                 </div>
                 <ArrowUpRight className={`w-4 h-4 ${p.accent} opacity-0 group-hover:opacity-100 transition-opacity`} />

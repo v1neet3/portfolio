@@ -30,7 +30,7 @@ const experience = [
     period: 'Dec 2024 – Jan 2025',
     icon: Rocket,
     points: [
-      'Founded a profitable 10-day commercial venture independently — end-to-end operations, budgeting, and client delivery',
+      'Founded a profitable 10-day commercial venture independently: end-to-end operations, budgeting, and client delivery',
       'Achieved 100% client satisfaction through pricing strategy and cost optimisation',
       'Ran the business solo under time pressure: leadership, people management, ownership',
     ],
@@ -97,7 +97,7 @@ export default function ExperienceSection() {
           <p className="font-inter text-mystic-pink/70 text-sm tracking-[0.3em] uppercase mb-4">
             Track record
           </p>
-          <h2 className="font-syne font-bold text-5xl md:text-6xl text-white text-shadow-glow">
+          <h2 className="font-display font-bold text-5xl md:text-6xl text-white text-shadow-glow">
             Experience
           </h2>
         </div>
@@ -114,7 +114,7 @@ export default function ExperienceSection() {
                 <job.icon className="w-5 h-5 text-mystic-pink" strokeWidth={1.5} />
               </div>
               <div>
-                <h3 className="font-syne font-bold text-lg text-white">{job.org}</h3>
+                <h3 className="font-display font-bold text-lg text-white">{job.org}</h3>
                 <p className="font-inter text-white/50 text-xs mt-0.5">{job.role}</p>
                 <p className="font-inter text-white/30 text-xs mt-0.5">{job.period}</p>
               </div>
@@ -138,12 +138,12 @@ export default function ExperienceSection() {
           >
             <div className="flex items-center gap-3">
               <GraduationCap className="w-5 h-5 text-sunset-purple" strokeWidth={1.5} />
-              <h3 className="font-syne font-bold text-xl text-white">Education</h3>
+              <h3 className="font-display font-bold text-xl text-white">Education</h3>
             </div>
             <div className="space-y-5">
               {education.map(ed => (
                 <div key={ed.degree}>
-                  <p className="font-syne font-semibold text-white text-sm">{ed.degree}</p>
+                  <p className="font-display font-semibold text-white text-sm">{ed.degree}</p>
                   <p className="font-inter text-white/50 text-xs mt-0.5">{ed.school}</p>
                   <p className="font-inter text-white/30 text-xs mt-0.5">{ed.period}</p>
                   {ed.detail && (
@@ -158,7 +158,7 @@ export default function ExperienceSection() {
             className={`glass-effect rounded-2xl p-8 space-y-6 ${hasEnteredView ? 'animate-fade-in-up' : ''}`}
             style={{ animationDelay: '0.6s', opacity: hasEnteredView ? undefined : 0 }}
           >
-            <h3 className="font-syne font-bold text-xl text-white">Skills</h3>
+            <h3 className="font-display font-bold text-xl text-white">Skills</h3>
             <div className="space-y-4">
               {skillGroups.map(group => (
                 <div key={group.label}>

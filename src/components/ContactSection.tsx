@@ -40,12 +40,12 @@ export default function ContactSection() {
           <p className="font-inter text-mystic-pink/70 text-sm tracking-[0.3em] uppercase mb-4">
             Get in touch
           </p>
-          <h2 className="font-syne font-bold text-5xl md:text-6xl text-white text-shadow-glow">
+          <h2 className="font-display font-bold text-5xl md:text-6xl text-white text-shadow-glow">
             Connect
           </h2>
           <p className="font-inter text-white/60 leading-relaxed mt-6 max-w-lg mx-auto">
-            Open to graduate Business Analyst / Data Analyst roles in Ireland. Reach out directly
-            — email is fastest, or find me on LinkedIn and GitHub.
+            Open to graduate Business Analyst / Data Analyst roles in Ireland. Reach out directly:
+            email is fastest, or find me on LinkedIn and GitHub.
           </p>
         </div>
 
@@ -70,7 +70,7 @@ export default function ContactSection() {
 
         {/* Wordmark */}
         <div className="pt-8 border-t border-white/5">
-          <p className="font-syne font-bold text-4xl text-white/20 text-shadow-glow">aलg</p>
+          <p className="font-display font-bold text-4xl text-white/20 text-shadow-glow">aलg</p>
           <p className="font-inter text-white/30 text-xs mt-2">Vineet Hankare</p>
         </div>
         </div>

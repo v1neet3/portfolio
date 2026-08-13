@@ -34,7 +34,7 @@ export default function Index() {
       {/* Loading screen */}
       {!isLoaded && (
         <div className="fixed inset-0 z-50 bg-[#08060f] flex items-center justify-center">
-          <p className="font-syne text-mystic-pink text-lg tracking-[0.4em] uppercase animate-pulse-slow">
+          <p className="font-display text-mystic-pink text-lg tracking-[0.4em] uppercase animate-pulse-slow">
             Loading...
           </p>
         </div>

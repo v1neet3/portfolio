@@ -6,13 +6,13 @@ const pillars = [
   {
     icon: Lightbulb,
     title: 'Data → decisions',
-    body: 'I translate complex data into insights a business can actually act on — not just a chart, the "so what" behind it.',
+    body: 'I translate complex data into insights a business can actually act on, not just a chart, the "so what" behind it.',
     delay: '0.1s',
   },
   {
     icon: Target,
     title: 'End-to-end ownership',
-    body: 'I founded and ran a commercial venture solo — pricing to client handoff — under real time pressure, alongside two degrees.',
+    body: 'I founded and ran a commercial venture solo, pricing to client handoff, under real time pressure, alongside two degrees.',
     delay: '0.25s',
   },
   {
@@ -24,7 +24,7 @@ const pillars = [
   {
     icon: Zap,
     title: 'Fast execution',
-    body: 'From idea to measurable outcome, quickly — 18% fewer operational delays at Qwiksta, 25% higher engagement at DigiGoat.',
+    body: 'From idea to measurable outcome, quickly: 18% fewer operational delays at Qwiksta, 25% higher engagement at DigiGoat.',
     delay: '0.55s',
   },
 ]
@@ -44,7 +44,7 @@ export default function PhilosophySection() {
           <p className="font-inter text-mystic-pink/70 text-sm tracking-[0.3em] uppercase mb-4">
             How I work
           </p>
-          <h2 className="font-syne font-bold text-5xl md:text-6xl text-white text-shadow-glow">
+          <h2 className="font-display font-bold text-5xl md:text-6xl text-white text-shadow-glow">
             Philosophy
           </h2>
         </div>
@@ -67,7 +67,7 @@ export default function PhilosophySection() {
               <div className="w-12 h-12 rounded-xl bg-cosmic-purple/20 flex items-center justify-center">
                 <Icon className="w-6 h-6 text-sunset-purple" strokeWidth={1.5} />
               </div>
-              <h3 className="font-syne font-bold text-lg text-white">{title}</h3>
+              <h3 className="font-display font-bold text-lg text-white">{title}</h3>
               <p className="font-inter text-white/60 text-sm leading-relaxed">{body}</p>
             </div>
           ))}

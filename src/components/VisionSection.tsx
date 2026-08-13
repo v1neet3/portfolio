@@ -53,7 +53,7 @@ export default function VisionSection() {
           </p>
 
           <h2
-            className={`font-syne font-bold text-4xl text-white text-shadow-glow ${hasEnteredView ? 'animate-fade-in-up' : ''}`}
+            className={`font-display font-bold text-4xl text-white text-shadow-glow ${hasEnteredView ? 'animate-fade-in-up' : ''}`}
             style={{ animationDelay: '0.2s', opacity: hasEnteredView ? undefined : 0 }}
           >
             Dual-degree, one throughline
@@ -64,7 +64,7 @@ export default function VisionSection() {
             style={{ animationDelay: '0.4s', opacity: hasEnteredView ? undefined : 0 }}
           >
             I trained as an AI &amp; Data Science engineer, then went back for an MSc in Business
-            Analytics — because a technical answer only matters once it changes a decision someone
+            Analytics, because a technical answer only matters once it changes a decision someone
             actually makes.
           </p>
 
@@ -72,8 +72,8 @@ export default function VisionSection() {
             className={`font-inter text-white/70 leading-relaxed ${hasEnteredView ? 'animate-fade-in-up' : ''}`}
             style={{ animationDelay: '0.6s', opacity: hasEnteredView ? undefined : 0 }}
           >
-            In between, I founded and ran a commercial venture end-to-end — pricing, budgeting,
-            client delivery — while completing both degrees at the same time. That's where the
+            In between, I founded and ran a commercial venture end-to-end: pricing, budgeting,
+            client delivery, while completing both degrees at the same time. That's where the
             data instincts met business judgment.
           </p>
 

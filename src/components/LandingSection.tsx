@@ -19,7 +19,7 @@ export default function LandingSection({ onEnter }: LandingSectionProps) {
       <div className="relative z-20 flex flex-col items-center justify-center h-full gap-5 px-4 text-center">
         {/* Wordmark */}
         <h1
-          className="font-syne font-bold text-8xl md:text-9xl text-white text-shadow-glow tracking-tight animate-fade-in"
+          className="font-display font-bold text-8xl md:text-9xl text-white text-shadow-glow tracking-tight animate-fade-in"
           style={{ animationDelay: '0.3s', opacity: 0 }}
         >
           aलg
@@ -43,7 +43,7 @@ export default function LandingSection({ onEnter }: LandingSectionProps) {
         <button
           onClick={onEnter}
           className="
-            mt-4 px-10 py-4 font-syne font-semibold text-sm tracking-[0.25em] uppercase
+            mt-4 px-10 py-4 font-display font-semibold text-sm tracking-[0.25em] uppercase
             border border-mystic-pink/60 text-mystic-pink
             hover:bg-mystic-pink hover:text-white
             transition-all duration-300 rounded-full

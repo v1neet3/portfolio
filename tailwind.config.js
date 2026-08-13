@@ -35,7 +35,7 @@ export default {
         ring: 'hsl(var(--ring))',
       },
       fontFamily: {
-        syne: ['Syne', 'sans-serif'],
+        display: ['Fraunces', 'serif'],
         inter: ['Inter', 'sans-serif'],
       },
       keyframes: {
